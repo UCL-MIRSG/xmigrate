@@ -1,8 +1,8 @@
 FROM tomcat:9.0.115-jre8-temurin-noble
 
 ## Build arguments
-ARG XNAT_VERSION=1.9.3.2
-ARG XNAT_CS_PLUGIN_VERSION=3.7.3
+ARG XNAT_VERSION=1.10.3
+ARG XNAT_CS_PLUGIN_VERSION=3.9.0
 ARG XNAT_BATCH_LAUNCH_PLUGIN_VERSION=0.9.0
 ARG XNAT_OHIF_VIEWER_VERSION=3.7.2
 ARG XNAT_ROOT=/data/xnat
@@ -40,23 +40,23 @@ RUN mkdir -p \
     /run/postgresql /var/lib/postgresql/data /var/lib/postgresql/certs \
     /client-certs /var/log/tomcat \
     && chown -R postgres:postgres \
-        /var/lib/postgresql/data \
-        /var/lib/postgresql/certs \
-        /run/postgresql \
-        /client-certs \
+    /var/lib/postgresql/data \
+    /var/lib/postgresql/certs \
+    /run/postgresql \
+    /client-certs \
     && rm -rf "${CATALINA_HOME}/webapps/"*
 
 ## XNAT and plugins
 WORKDIR /tmp
 RUN curl -fSL -o xnat.war \
-        "https://api.bitbucket.org/2.0/repositories/xnatdev/xnat-web/downloads/xnat-web-${XNAT_VERSION}.war" \
+    "https://github.com/NrgXnat/xnat/releases/download/${XNAT_VERSION}/xnat-web-${XNAT_VERSION}.war" \
     && unzip -o xnat.war -d "${TOMCAT_XNAT_FOLDER_PATH}" \
     && curl -fSL -o "${XNAT_HOME}/plugins/container-service.jar" \
-        "https://api.bitbucket.org/2.0/repositories/xnatdev/container-service/downloads/container-service-${XNAT_CS_PLUGIN_VERSION}-fat.jar" \
+    "https://github.com/NrgXnat/container-service/releases/download/${XNAT_CS_PLUGIN_VERSION}/container-service-${XNAT_CS_PLUGIN_VERSION}-fat.jar" \
     && curl -fSL -o "${XNAT_HOME}/plugins/batch-launch.jar" \
-        "https://api.bitbucket.org/2.0/repositories/xnatx/xnatx-batch-launch-plugin/downloads/batch-launch-${XNAT_BATCH_LAUNCH_PLUGIN_VERSION}-xpl.jar" \
+    "https://github.com/NrgXnat/batch-launch-plugin/releases/download/${XNAT_BATCH_LAUNCH_PLUGIN_VERSION}/batch-launch-${XNAT_BATCH_LAUNCH_PLUGIN_VERSION}-xpl.jar" \
     && curl -fSL -o "${XNAT_HOME}/plugins/ohif-viewer.jar" \
-        "https://www.xnat.org/files/ohif-viewer-xnat-plugin/ohif-viewer-${XNAT_OHIF_VIEWER_VERSION}.jar" \
+    "https://github.com/xnatworks/ohif-viewer-xnat-plugin/releases/download/${XNAT_OHIF_VIEWER_VERSION}/ohif-viewer-${XNAT_OHIF_VIEWER_VERSION}.jar" \
     && rm -rf /tmp/*
 
 ## Database initialisation
@@ -65,36 +65,36 @@ USER postgres
 # Generate self-signed certificates for PostgreSQL and client authentication
 RUN /usr/lib/postgresql/16/bin/initdb --pgdata=/var/lib/postgresql/data \
     && openssl req -new -x509 -days 365 -nodes \
-        -out /var/lib/postgresql/certs/root.crt \
-        -keyout /var/lib/postgresql/certs/root.key \
-        -subj "/CN=test-ca" \
+    -out /var/lib/postgresql/certs/root.crt \
+    -keyout /var/lib/postgresql/certs/root.key \
+    -subj "/CN=test-ca" \
     && openssl req -new -nodes \
-        -out /var/lib/postgresql/certs/server.csr \
-        -keyout /var/lib/postgresql/certs/server.key \
-        -subj "/CN=localhost" \
+    -out /var/lib/postgresql/certs/server.csr \
+    -keyout /var/lib/postgresql/certs/server.key \
+    -subj "/CN=localhost" \
     && openssl x509 -req -days 365 \
-        -in /var/lib/postgresql/certs/server.csr \
-        -CA /var/lib/postgresql/certs/root.crt \
-        -CAkey /var/lib/postgresql/certs/root.key \
-        -CAcreateserial \
-        -out /var/lib/postgresql/certs/server.crt \
+    -in /var/lib/postgresql/certs/server.csr \
+    -CA /var/lib/postgresql/certs/root.crt \
+    -CAkey /var/lib/postgresql/certs/root.key \
+    -CAcreateserial \
+    -out /var/lib/postgresql/certs/server.crt \
     && openssl req -new -nodes \
-        -out /var/lib/postgresql/certs/client.csr \
-        -keyout /var/lib/postgresql/certs/client.key \
-        -subj "/CN=xnat" \
+    -out /var/lib/postgresql/certs/client.csr \
+    -keyout /var/lib/postgresql/certs/client.key \
+    -subj "/CN=xnat" \
     && openssl x509 -req -days 365 \
-        -in /var/lib/postgresql/certs/client.csr \
-        -CA /var/lib/postgresql/certs/root.crt \
-        -CAkey /var/lib/postgresql/certs/root.key \
-        -CAcreateserial \
-        -out /var/lib/postgresql/certs/client.crt \
+    -in /var/lib/postgresql/certs/client.csr \
+    -CA /var/lib/postgresql/certs/root.crt \
+    -CAkey /var/lib/postgresql/certs/root.key \
+    -CAcreateserial \
+    -out /var/lib/postgresql/certs/client.crt \
     && cp /var/lib/postgresql/certs/root.crt /client-certs/root.crt \
     && cp /var/lib/postgresql/certs/client.crt /client-certs/client.crt \
     && cp /var/lib/postgresql/certs/client.key /client-certs/client.key \
     && chmod 600 \
-        /var/lib/postgresql/certs/server.key \
-        /var/lib/postgresql/certs/client.key \
-        /client-certs/client.key
+    /var/lib/postgresql/certs/server.key \
+    /var/lib/postgresql/certs/client.key \
+    /client-certs/client.key
 
 # Configure PostgreSQL for SSL and client certificate authentication
 RUN printf "listen_addresses = '*'\n" >> /var/lib/postgresql/data/postgresql.conf \
@@ -109,9 +109,9 @@ RUN printf "local all all trust\n" > /var/lib/postgresql/data/pg_hba.conf \
     && printf "host all all ::1/128 scram-sha-256\n" >> /var/lib/postgresql/data/pg_hba.conf \
     && printf "hostssl all all all scram-sha-256 clientcert=verify-ca\n" >> /var/lib/postgresql/data/pg_hba.conf \
     && chown -R postgres:postgres \
-        /var/lib/postgresql/data \
-        /var/lib/postgresql/certs \
-        /client-certs
+    /var/lib/postgresql/data \
+    /var/lib/postgresql/certs \
+    /client-certs
 
 # hadolint ignore=DL3002
 USER root
