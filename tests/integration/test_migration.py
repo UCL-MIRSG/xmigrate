@@ -90,14 +90,15 @@ class TestMigration:
         source_connection: xnat.BaseXNATSession,
         destination_connection: xnat.BaseXNATSession,
     ) -> None:
-        """Test that the subject IDs in the source and destination XNAT match."""
-        source_ids = [subject.id for subject in source_connection.subjects]
-        destination_ids = [subject.id for subject in destination_connection.subjects]
-        assert source_ids == destination_ids
+        """
+        Test that the same subjects exist in the same projects in the source and destination XNAT.
 
-        source_parents = [subject.parent.id for subject in source_connection.subjects]
-        destination_parents = [subject.parent.id for subject in destination_connection.subjects]
-        assert source_parents == destination_parents
+        Subjects are compared by label because the destination assigns its own subject IDs. These
+        only match the source IDs on a fresh destination, not one kept with XNAT4TEST_KEEP_INSTANCE.
+        """
+        source_subjects = sorted((subject.parent.id, subject.label) for subject in source_connection.subjects)
+        destination_subjects = sorted((subject.parent.id, subject.label) for subject in destination_connection.subjects)
+        assert source_subjects == destination_subjects
 
     @pytest.mark.usefixtures("setup")
     def test_experiments_match(
@@ -105,14 +106,21 @@ class TestMigration:
         source_connection: xnat.BaseXNATSession,
         destination_connection: xnat.BaseXNATSession,
     ) -> None:
-        """Test that the experiment IDs in the source and destination XNAT match."""
-        source_ids = [experiment.id for experiment in source_connection.experiments]
-        destination_ids = [experiment.id for experiment in destination_connection.experiments]
-        assert source_ids == destination_ids
+        """
+        Test that the same experiments exist under the same subjects in the source and destination XNAT.
 
-        source_parents = [experiment.parent.id for experiment in source_connection.experiments]
-        destination_parents = [experiment.parent.id for experiment in destination_connection.experiments]
-        assert source_parents == destination_parents
+        Experiments are compared by label because the destination assigns its own experiment IDs
+        (see test_subjects_match).
+        """
+        source_experiments = sorted(
+            (experiment.project, experiment.parent.label, experiment.label)
+            for experiment in source_connection.experiments
+        )
+        destination_experiments = sorted(
+            (experiment.project, experiment.parent.label, experiment.label)
+            for experiment in destination_connection.experiments
+        )
+        assert source_experiments == destination_experiments
 
     @pytest.mark.parametrize(
         "experiment_id",
@@ -215,8 +223,16 @@ class TestMigration:
         destination_response = destination_connection.get(f"/data/projects/{project_id}/{resource}", query=params)
         destination_result = destination_response.json()["ResultSet"]["Result"]
 
-        # Results are returned in an arbitrary order, so we compare them as sets of frozensets to ignore the ordering
-        assert {frozenset(d.items()) for d in source_result} == {frozenset(d.items()) for d in destination_result}
+        # IDs (and URIs, which contain them) are assigned by the destination XNAT, so they only match
+        # the source on a fresh destination (see test_subjects_match). Experiment listings repeat the
+        # ID in an extra column. Everything else should be migrated unchanged.
+        assigned_fields = {"ID", "URI", "xnat:subjectassessordata/id"}
+
+        def migrated_fields(result: list[dict]) -> set[frozenset]:
+            # Results are returned in an arbitrary order, so compare them as sets of frozensets
+            return {frozenset((k, v) for k, v in d.items() if k not in assigned_fields) for d in result}
+
+        assert migrated_fields(source_result) == migrated_fields(destination_result)
 
     @pytest.mark.usefixtures("setup")
     def test_destination_postgres_attached_with_ssl(
