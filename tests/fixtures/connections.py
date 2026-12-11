@@ -18,6 +18,7 @@ import xnat4tests
 from tests._helper_functions import (
     DOCKER_LOCATION,
     delete_data,
+    remove_outdated_container,
     setup_docker_image,
     wait_for_connection,
     wait_for_datatypes,
@@ -49,6 +50,7 @@ def source_connection(
         xnat_root_dir=xnat_root_dirs["source"],
     )
     setup_docker_image(config)
+    remove_outdated_container(config)
     xnat4tests.start_xnat(config, rebuild=False)
 
     openneuro_cache_path = medimages4tests.cache_dir.base_cache_dir / "mri" / "neuro" / "t1w"
@@ -118,7 +120,9 @@ def destination_connection(
     monkeypatch = pytest.MonkeyPatch()
     monkeypatch.setattr(docker.models.containers.ContainerCollection, "run", _run)
     try:
-        xnat4tests.start_xnat(config, rebuild=False, relaunch=True)
+        # An existing container is reused only if it already publishes the Postgres port
+        remove_outdated_container(config, required_ports=("5432/tcp",))
+        xnat4tests.start_xnat(config, rebuild=False)
     finally:
         monkeypatch.undo()
 
