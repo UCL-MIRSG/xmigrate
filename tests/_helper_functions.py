@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import pathlib
 import shutil
 import time
@@ -29,6 +30,36 @@ if typing.TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 DOCKER_LOCATION = pathlib.Path(__file__).parents[1] / "docker-src"
+
+XNAT_TEST_VERSIONS: dict[str, dict[str, str]] = {
+    "1.9": {
+        "TOMCAT_TAG": "9-jre8-temurin-noble",
+        "XNAT_WAR_REPO": "NrgXnat/xnat-web",
+        "XNAT_VERSION": "1.9.3.10",
+        "XNAT_CS_PLUGIN_VERSION": "3.8.2",
+        "XNAT_BATCH_LAUNCH_PLUGIN_VERSION": "0.9.0",
+        "XNAT_OHIF_VIEWER_VERSION": "3.7.2",
+        "XNAT_OHIF_VIEWER_JAR": "ohif-viewer-3.7.2.jar",
+    },
+    "1.10": {
+        "TOMCAT_TAG": "9-jre21-temurin-noble",
+        "XNAT_WAR_REPO": "NrgXnat/xnat",
+        "XNAT_VERSION": "1.10.3",
+        "XNAT_CS_PLUGIN_VERSION": "3.9.0",
+        "XNAT_BATCH_LAUNCH_PLUGIN_VERSION": "0.9.0",
+        "XNAT_OHIF_VIEWER_VERSION": "3.8.0",
+        "XNAT_OHIF_VIEWER_JAR": "ohif-viewer-3.8.0-fat.jar",
+    },
+}
+
+# Select the XNAT version with the XNAT_TEST_VERSION environment variable
+XNAT_TEST_VERSION = os.getenv("XNAT_TEST_VERSION", "1.10")
+if XNAT_TEST_VERSION not in XNAT_TEST_VERSIONS:
+    msg = f"XNAT_TEST_VERSION must be one of {sorted(XNAT_TEST_VERSIONS)}, not {XNAT_TEST_VERSION!r}"
+    raise ValueError(msg)
+
+# Each version gets its own image tag, so switching versions never reuses the wrong image
+XNAT_TEST_IMAGE = f"xnat4tests:{XNAT_TEST_VERSION}"
 
 
 def delete_data(
@@ -242,6 +273,7 @@ def setup_docker_image(config: xnat4tests.Config) -> None:
     dc.images.build(
         path=str(DOCKER_LOCATION),
         tag=config.docker_image,
+        buildargs=XNAT_TEST_VERSIONS[XNAT_TEST_VERSION],
         rm=True,
         forcerm=True,
     )
