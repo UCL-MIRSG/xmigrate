@@ -21,3 +21,4 @@ jobs:
           lychee-args:
             --no-progress --verbose . --exclude
             https://github.com/orgs/UCL-MIRSG/projects/3
+            --exclude ^https://coveralls\.io/github/
