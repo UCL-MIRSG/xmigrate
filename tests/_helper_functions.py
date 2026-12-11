@@ -239,13 +239,68 @@ def setup_docker_image(config: xnat4tests.Config) -> None:
 
     """
     dc = docker.from_env()
+    dc.images.build(
+        path=str(DOCKER_LOCATION),
+        tag=config.docker_image,
+        rm=True,
+        forcerm=True,
+    )
+
+
+def remove_outdated_container(
+    config: xnat4tests.Config,
+    required_ports: tuple[str, ...] = (),
+    timeout: int = 60,
+) -> None:
+    """
+    Remove an existing XNAT container if it can't be reused, and wait until it has gone.
+
+    A container is outdated if it was created from an older image or doesn't publish all
+    `required_ports`. Removing it here avoids a race in `xnat4tests.start_xnat`, which stops
+    the container and then tries to create a new one with the same name before Docker has
+    finished auto-removing the old one.
+
+    Parameters
+    ----------
+    config
+        The xnat4tests config for the container.
+    required_ports
+        Container ports, such as "5432/tcp", that must be published for the container to be reused.
+    timeout
+        Seconds to wait for the container to be removed.
+
+    """
+    dc = docker.from_env()
     try:
-        dc.images.get(config.docker_image)
-    except docker.errors.ImageNotFound:
-        dc.images.build(
-            path=str(DOCKER_LOCATION),
-            tag=config.docker_image,
-        )
+        container = dc.containers.get(config.docker_container)
+    except docker.errors.NotFound:
+        return
+
+    image = dc.images.get(config.docker_image)
+    published_ports = container.attrs["HostConfig"].get("PortBindings") or {}
+    is_current = container.image.id == image.id and all(port in published_ports for port in required_ports)
+    if is_current:
+        return
+
+    logger.info("Removing outdated container %s", config.docker_container)
+    try:
+        container.remove(force=True)
+    except docker.errors.NotFound:
+        return
+    except docker.errors.APIError as e:
+        # Docker may already be auto-removing the container
+        logger.info("Could not remove %s, waiting for it to go: %s", config.docker_container, e)
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        try:
+            dc.containers.get(config.docker_container)
+        except docker.errors.NotFound:
+            return
+        time.sleep(1)
+
+    msg = f"Container {config.docker_container} was not removed within {timeout} seconds"
+    raise RuntimeError(msg)
 
 
 def wait_for_connection(config: xnat4tests.Config, max_retries: int = 30) -> xnat.BaseXNATSession:

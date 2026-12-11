@@ -21,6 +21,24 @@ A Python package to migrate projects from one XNAT to another
 
 ## Getting Started
 
+### Prerequisites
+
+`xmigrate` copies project archives with `fpsync`, which runs several `rsync`
+processes in parallel. Both the `migrate` command (unless `include_rsync` is
+false) and the `rsync` command need `fpsync` and `rsync` on your `PATH`.
+`fpsync` is part of the [fpart](https://github.com/martymac/fpart) package:
+
+```sh
+# macOS
+brew install fpart
+
+# Debian/Ubuntu
+sudo apt-get install fpart rsync
+```
+
+The number of parallel `rsync` processes is set with `parallel_jobs` (default:
+the number of CPUs, up to 8).
+
 ### Installation
 
 <!-- How to build or install the application. -->
@@ -96,6 +114,11 @@ dependency-groups and then to update the `uv.lock` file run:
 ```sh
 uv lock
 ```
+
+The integration tests start source and destination XNAT instances in Docker (on
+ports 8888 and 8889, which must be free) and run the migration with rsync, so
+they need a running Docker daemon as well as `fpsync` (see
+[Prerequisites](#prerequisites)).
 
 To run the integration tests from the command line:
 
