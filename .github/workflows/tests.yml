@@ -20,8 +20,14 @@ concurrency:
 jobs:
   tests-integration:
     if: github.event.pull_request.draft == false
-    name: Run Integration Tests
+    name: Run Integration Tests (XNAT ${{ matrix.xnat-version }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        xnat-version:
+          - "1.9"
+          - "1.10"
     steps:
       - name: Checkout source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -36,7 +42,7 @@ jobs:
         with:
           key:
             tests-integ-${{ hashFiles('pyproject.toml') }}-${{
-            hashFiles('noxfile.py') }}
+            hashFiles('noxfile.py') }}-${{ matrix.xnat-version }}
           path: .nox
 
       - name: Install only dev dependencies
@@ -51,6 +57,7 @@ jobs:
         run: uv run nox -s tests_integration
         env:
           FORCE_COLOR: 1
+          XNAT_TEST_VERSION: ${{ matrix.xnat-version }}
 
   tests-unit:
     if: github.event.pull_request.draft == false

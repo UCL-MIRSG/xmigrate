@@ -1,10 +1,19 @@
-FROM tomcat:9-jre8-temurin-noble
+# The defaults build XNAT 1.9. The tests pass other values to build XNAT 1.10; see
+# XNAT_TEST_VERSIONS in tests/_helper_functions.py, which must be kept in step with these.
+# XNAT 1.9 needs Java 8; XNAT 1.10 needs Java 21.
+ARG TOMCAT_TAG=9-jre8-temurin-noble
+FROM tomcat:${TOMCAT_TAG}
 
 ## Build arguments
+# XNAT 1.9 releases are published from NrgXnat/xnat-web, XNAT 1.10 from NrgXnat/xnat
+ARG XNAT_WAR_REPO=NrgXnat/xnat-web
 ARG XNAT_VERSION=1.9.3.10
+# Container service 3.9+ only runs on XNAT 1.10; XNAT 1.9 needs 3.8.x
 ARG XNAT_CS_PLUGIN_VERSION=3.8.2
 ARG XNAT_BATCH_LAUNCH_PLUGIN_VERSION=0.9.0
 ARG XNAT_OHIF_VIEWER_VERSION=3.7.2
+# The OHIF jar's file name isn't consistent between releases (some have a -fat suffix)
+ARG XNAT_OHIF_VIEWER_JAR=ohif-viewer-3.7.2.jar
 ARG XNAT_ROOT=/data/xnat
 ARG XNAT_HOME=${XNAT_ROOT}/home
 ARG TOMCAT_XNAT_FOLDER_PATH=${CATALINA_HOME}/webapps/ROOT
@@ -49,14 +58,14 @@ RUN mkdir -p \
 ## XNAT and plugins
 WORKDIR /tmp
 RUN curl -fSL -o xnat.war \
-    "https://github.com/NrgXnat/xnat-web/releases/download/${XNAT_VERSION}/xnat-web-${XNAT_VERSION}.war" \
+    "https://github.com/${XNAT_WAR_REPO}/releases/download/${XNAT_VERSION}/xnat-web-${XNAT_VERSION}.war" \
     && unzip -o xnat.war -d "${TOMCAT_XNAT_FOLDER_PATH}" \
     && curl -fSL -o "${XNAT_HOME}/plugins/container-service.jar" \
     "https://github.com/NrgXnat/container-service/releases/download/${XNAT_CS_PLUGIN_VERSION}/container-service-${XNAT_CS_PLUGIN_VERSION}-fat.jar" \
     && curl -fSL -o "${XNAT_HOME}/plugins/batch-launch.jar" \
     "https://github.com/NrgXnat/batch-launch-plugin/releases/download/${XNAT_BATCH_LAUNCH_PLUGIN_VERSION}/batch-launch-${XNAT_BATCH_LAUNCH_PLUGIN_VERSION}-xpl.jar" \
     && curl -fSL -o "${XNAT_HOME}/plugins/ohif-viewer.jar" \
-    "https://github.com/xnatworks/ohif-viewer-xnat-plugin/releases/download/${XNAT_OHIF_VIEWER_VERSION}/ohif-viewer-${XNAT_OHIF_VIEWER_VERSION}.jar" \
+    "https://github.com/xnatworks/ohif-viewer-xnat-plugin/releases/download/${XNAT_OHIF_VIEWER_VERSION}/${XNAT_OHIF_VIEWER_JAR}" \
     && rm -rf /tmp/*
 
 ## Database initialisation

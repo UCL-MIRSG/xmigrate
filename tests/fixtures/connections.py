@@ -17,6 +17,7 @@ import xnat4tests
 
 from tests._helper_functions import (
     DOCKER_LOCATION,
+    XNAT_TEST_IMAGE,
     delete_data,
     remove_outdated_container,
     setup_docker_image,
@@ -45,7 +46,7 @@ def source_connection(
     config = xnat4tests.Config(
         docker_build_dir=DOCKER_LOCATION,
         docker_container="xnat4tests_source",
-        docker_image="xnat4tests",
+        docker_image=XNAT_TEST_IMAGE,
         xnat_port="8888",
         xnat_root_dir=xnat_root_dirs["source"],
     )
@@ -94,7 +95,7 @@ def destination_connection(
     config = xnat4tests.Config(
         docker_build_dir=DOCKER_LOCATION,
         docker_container="xnat4tests_destination",
-        docker_image="xnat4tests",
+        docker_image=XNAT_TEST_IMAGE,
         xnat_port="8889",
         xnat_root_dir=xnat_root_dirs["destination"],
     )
