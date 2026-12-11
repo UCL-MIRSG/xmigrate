@@ -2,7 +2,7 @@ FROM tomcat:9-jre8-temurin-noble
 
 ## Build arguments
 ARG XNAT_VERSION=1.9.3.10
-ARG XNAT_CS_PLUGIN_VERSION=3.9.0
+ARG XNAT_CS_PLUGIN_VERSION=3.8.2
 ARG XNAT_BATCH_LAUNCH_PLUGIN_VERSION=0.9.0
 ARG XNAT_OHIF_VIEWER_VERSION=3.7.2
 ARG XNAT_ROOT=/data/xnat
@@ -49,7 +49,7 @@ RUN mkdir -p \
 ## XNAT and plugins
 WORKDIR /tmp
 RUN curl -fSL -o xnat.war \
-    "https://github.com/NrgXnat/xnat/releases/download/${XNAT_VERSION}/xnat-web-${XNAT_VERSION}.war" \
+    "https://github.com/NrgXnat/xnat-web/releases/download/${XNAT_VERSION}/xnat-web-${XNAT_VERSION}.war" \
     && unzip -o xnat.war -d "${TOMCAT_XNAT_FOLDER_PATH}" \
     && curl -fSL -o "${XNAT_HOME}/plugins/container-service.jar" \
     "https://github.com/NrgXnat/container-service/releases/download/${XNAT_CS_PLUGIN_VERSION}/container-service-${XNAT_CS_PLUGIN_VERSION}-fat.jar" \
