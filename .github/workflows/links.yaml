@@ -20,5 +20,5 @@ jobs:
           app-pem: ${{ secrets.LINKS_PRIVATE_KEY }}
           lychee-args:
             --no-progress --verbose . --exclude
-            https://github.com/orgs/UCL-MIRSG/projects/3
-            --exclude ^https://coveralls\.io/github/
+            https://github.com/orgs/UCL-MIRSG/projects/3 --exclude
+            ^https://coveralls\.io/github/
