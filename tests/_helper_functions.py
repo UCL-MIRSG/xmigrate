@@ -242,6 +242,8 @@ def setup_docker_image(config: xnat4tests.Config) -> None:
     dc.images.build(
         path=str(DOCKER_LOCATION),
         tag=config.docker_image,
+        rm=True,
+        forcerm=True,
     )
 
 
