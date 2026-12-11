@@ -48,8 +48,12 @@ class TestMigration:
         owner = source_connection.projects["dummydicomproject"]
         subject = owner.subjects[0]
         shared = source_connection.projects["OPENNEURO_T1W"]
-        sharing_uri = f"/data/projects/{owner.id}/subjects/{subject.id}/projects/{shared.id}"
-        source_connection.put(sharing_uri, data={"label": subject.label})
+        subject_uri = f"/data/projects/{owner.id}/subjects/{subject.id}"
+        # The subject is already shared if the source container was kept from a previous run
+        # (XNAT4TEST_KEEP_INSTANCE), and sharing it again returns 409 Conflict
+        subject_projects = source_connection.get_json(f"{subject_uri}/projects")["ResultSet"]["Result"]
+        if shared.id not in {project["ID"] for project in subject_projects}:
+            source_connection.put(f"{subject_uri}/projects/{shared.id}", data={"label": subject.label})
 
         # Run the migration
         app(
