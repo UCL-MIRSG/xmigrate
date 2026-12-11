@@ -129,6 +129,7 @@ EXPOSE 5432
 
 # Ensures test suite waits until XNAT is responding
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s \
-    CMD curl -f http://localhost:8080/data/system/version || exit 1
+    CMD code=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8080/data/system/version) \
+    && { [ "$code" = 200 ] || [ "$code" = 401 ]; } || exit 1
 
 CMD ["/usr/bin/supervisord", "-c", "/etc/supervisord.conf"]
