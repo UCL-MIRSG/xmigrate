@@ -127,6 +127,17 @@ cd xmigrate
 pytest tests/integration
 ```
 
+The tests run against XNAT 1.10 by default. To test against XNAT 1.9, set
+`XNAT_TEST_VERSION`:
+
+```sh
+XNAT_TEST_VERSION=1.9 pytest tests/integration
+```
+
+CI runs the integration tests against both versions. The XNAT and plugin
+versions for each are set in `XNAT_TEST_VERSIONS` in
+`tests/_helper_functions.py`.
+
 N.B. Currently, the submission object of the custom forms PUT API call is
 hardcoded so if the custom forms API changes then this will also need to be
 changed.
